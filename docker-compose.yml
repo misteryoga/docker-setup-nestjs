@@ -1,0 +1,49 @@
+# docker-compose.yml
+# version: '3.8'
+
+networks:
+  nest_environment:
+
+services:
+  mysql-nest-db:
+    image: mysql:8.4
+    restart: always
+    container_name: mysql_nest_environment
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: nest_db
+      MYSQL_USER: nest_user
+      MYSQL_PASSWORD: nest_password
+    ports:
+      - '3306:3306'
+    networks:
+      - nest_environment
+    volumes:
+      - mysql-data:/var/lib/mysql
+    command: [ "mysqld", "--mysql-native-password=ON" ]
+
+  nestjs-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      MYSQL_HOST: mysql-nest-db # This uses the service name as the hostname
+      MYSQL_PORT: 3306
+      MYSQL_USER: nest_user
+      MYSQL_PASSWORD: nest_password
+      MYSQL_DATABASE: nest_db
+    ports:
+      - '3000:3000'
+    depends_on:
+      - mysql-nest-db
+    volumes:
+      - node_modules_data:/app/node_modules # Named volume for node_modules
+      - ./project-auth:/app # Bind mount for source code
+    working_dir: /app
+    # Optional: Use a command override for development with hot-reloading
+    # command: npm run start:dev
+
+volumes:
+  mysql-data:
+  node_modules_data:
